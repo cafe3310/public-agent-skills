@@ -219,10 +219,6 @@ python3 link_skills.py
 
 一个具备严谨性的多阶段深度研究方案。通过领域方法论机制，在展开具体研究前自动确立行业标准评估框架。随后，它动态编排多个 Subagent 深入网络挖掘关键数据点与对比指标，避免生成表面化的总结。它内置了基于交叉对比的饱和度测试，确保研究覆盖足够的维度、数据和来源，最终生成一篇有数据支撑的综合研究报告。
 
-#### 网页/视频本地化剪藏 / [online-content-collector](skills/online-content-collector)
-
-扫描 Obsidian 中带有 `#Marker-待下载` 的链接，用工具下载素材内容，并按 `[YYYY-MM-DD-HH] {分类} {描述}` 规范整理，实现自动化素材本地化。
-
 #### Twitter 数据观察 / [twitter-watch](skills_parked/twitter-watch)
 
 收集一系列指定推文的互动数据。
@@ -230,6 +226,10 @@ python3 link_skills.py
 #### 网页/文件转 Markdown / [markdown-new](skills/markdown-new)
 
 通过 markdown.new API，将网页 URL、本地文件、整站爬取或网页搜索结果转换为干净、低 Token 的 Markdown。
+
+#### 素材归档与解析入库 / [obs-archive](skills/obs-archive)
+
+将本地文档、视频、图片、演示文稿或外部链接（X/Twitter、视频站点、互联网文章）下载本地化，按 `.obsidian/app.json` 配置移入或复制到 Obsidian 附件目录，同时在 `./cafe3310/archives` 生成带内容解析、附件内嵌与全文存档的说明笔记。
 
 ### 八、偶尔使用的 Skill - [skills_parked](skills_parked)
 
@@ -347,3 +347,11 @@ python3 link_skills.py
 #### 看看剪贴板图片 / [paste-image](skills_archived/paste-image)
 
 打通 macOS 剪贴板与 LLM 分析管道的桥梁。运行后自动将剪贴板中的图片保存为本地 PNG 文件，并返回路径供后续 Skill 调用。适用于「截图给 Coding Agent 看看效果」的场景。
+
+#### 网页/视频本地化剪藏（旧版） / [online-content-collector](skills_archived/online-content-collector)
+
+扫描 Obsidian 中带有 `#Marker-待下载` 的链接并下载素材内容（现已内化至独立仓库 `hamster-den`）。
+
+#### 电子仓鼠窝流水线 / [cyber-hamster-den](skills_archived/cyber-hamster-den)
+
+整合 X (Twitter) 导出 JSON、Discord 频道导出 JSON 与 Obsidian Inbox 剪藏日志，通过三阶段流水线实现跨平台去重、正文提取与多媒体资源本地化归档（现已内化至独立仓库 `hamster-den`）。
