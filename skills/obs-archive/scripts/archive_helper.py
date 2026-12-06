@@ -203,27 +203,17 @@ def find_vault_path(explicit_vault: Optional[str] = None, preferred_name: str = 
                     vpath = vinfo.get("path", "")
                     if not vpath or not os.path.isdir(vpath):
                         continue
-                    if os.path.basename(vpath.rstrip("/")) == preferred_name:
+                    vname = os.path.basename(vpath.rstrip("/"))
+                    if vname == preferred_name:
                         return vpath
+                    if vname == "cafe3310-db" and not fallback_open_vault:
+                        fallback_open_vault = vpath
                     if vinfo.get("open"):
                         fallback_open_vault = vpath
                     elif not fallback_open_vault:
                         fallback_open_vault = vpath
             except Exception:
                 pass
-
-    # 3. 检查常用路径下的 obsidian-agi 或常用仓库
-    common_candidates = [
-        f"~/Library/Mobile Documents/iCloud~md~obsidian/Documents/{preferred_name}",
-        f"~/workspace/{preferred_name}",
-        f"~/Documents/{preferred_name}",
-        f"~/{preferred_name}",
-        "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/cafe3310-db",
-    ]
-    for cand in common_candidates:
-        expanded = os.path.expanduser(cand)
-        if os.path.isdir(expanded):
-            return expanded
 
     if fallback_open_vault:
         return fallback_open_vault

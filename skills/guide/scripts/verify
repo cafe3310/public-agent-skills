@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""
+Unified entry script for project verifiers/ directory.
+
+Subcommands:
+  verify run [target ...] [--tier fast|smoke|all] [--changed] [--since REF] [--formal]
+  verify list [all|scripts|features|formals] [--changed] [--since REF] [--json]
+  verify init [repo_root]
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+RUNNABLE_EXTS = (".py", ".mjs", ".cjs", ".js", ".ts", ".sh")
+IGNORED_NAMES = {"README.md", "HARNESS.md", "lib", "__pycache__", ".DS_Store"}
+
+
+def resolve_verifiers_dir(explicit_dir: str | None) -> Path:
+    if explicit_dir:
+        return Path(explicit_dir).resolve()
+    here = Path(__file__).resolve()
+    if here.parent.name == "verifiers":
+        return here.parent
+    return (Path.cwd() / "verifiers").resolve()
+
+
+def git_lines(repo_root: Path, args: list[str]) -> list[str] | None:
+    try:
+        res = subprocess.run(
+            ["git", *args],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return [line for line in res.stdout.splitlines() if line.strip()]
+    except Exception:
+        return None
+
+
+def collect_working_changes(repo_root: Path, since_ref: str | None) -> set[str]:
+    changed: set[str] = set()
+    status_lines = git_lines(repo_root, ["status", "--porcelain"]) or []
+    for line in status_lines:
+        raw = line[3:].strip()
+        if " -> " in raw:
+            raw = raw.split(" -> ", 1)[1].strip()
+        changed.add(raw.strip('"'))
+    if since_ref:
+        diff_lines = git_lines(repo_root, ["diff", "--name-only", f"{since_ref}..HEAD"]) or []
+        changed.update(diff_lines)
+    return changed
+
+
+def parse_list_value(raw: str) -> list[str]:
+    raw = raw.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        inner = raw[1:-1].replace("\n", " ").strip()
+        if not inner:
+            return []
+        parts = [p.strip().strip('"').strip("'") for p in inner.split(",")]
+        return [p for p in parts if p]
+    return [p.strip().strip('"').strip("'") for p in raw.split(",") if p.strip()]
+
+
+def parse_frontmatter(text: str) -> dict[str, object]:
+    meta: dict[str, object] = {}
+    lines = text.splitlines()
+    if not lines:
+        return meta
+
+    delim = lines[0].strip()
+    if delim in ("+++", "---"):
+        end_idx = None
+        for idx in range(1, min(len(lines), 80)):
+            if lines[idx].strip() == delim:
+                end_idx = idx
+                break
+        if end_idx is not None:
+            block = "\n".join(lines[1:end_idx])
+            for m in re.finditer(r"(?m)^([A-Za-z0-9_-]+)\s*[:=]\s*(\[[\s\S]*?\]|[^\n]+)", block):
+                key = m.group(1).strip()
+                val = m.group(2).strip()
+                if key == "scope":
+                    meta["scope"] = parse_list_value(val)
+                else:
+                    meta[key] = val.strip('"').strip("'")
+
+    if "title" not in meta:
+        for line in lines[:40]:
+            s = line.strip()
+            if s.startswith("# "):
+                meta["title"] = s[2:].strip()
+                break
+    return meta
+
+
+def parse_script_comments(text: str) -> dict[str, object]:
+    meta: dict[str, object] = {}
+    for line in text.splitlines()[:35]:
+        m = re.match(r"^\s*(?:#|//|\*)\s*@([A-Za-z0-9_-]+)\s*:\s*(.+)$", line)
+        if not m:
+            continue
+        key, val = m.group(1).strip(), m.group(2).strip()
+        if key == "scope":
+            meta["scope"] = parse_list_value(val)
+        else:
+            meta[key] = val.strip('"').strip("'")
+    return meta
+
+
+def find_runnable_in_dir(item_dir: Path) -> Path | None:
+    for ext in RUNNABLE_EXTS:
+        candidate = item_dir / f"run{ext}"
+        if candidate.is_file():
+            return candidate
+    bare = item_dir / "run"
+    if bare.is_file() and os.access(bare, os.X_OK):
+        return bare
+    return None
+
+
+def is_runnable_file(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    if path.suffix in RUNNABLE_EXTS:
+        return True
+    return os.access(path, os.X_OK)
+
+
+def matches_scope(files: set[str], scopes: list[str]) -> bool:
+    if not files or not scopes:
+        return False
+    for sc in scopes:
+        if sc == "*":
+            return True
+        norm = sc.rstrip("/")
+        for f in files:
+            if f == norm or f.startswith(norm + "/") or f.startswith(sc):
+                return True
+    return False
+
+
+def compute_drift(repo_root: Path, scopes: list[str], verified_commit: str | None, working_changes: set[str]) -> str:
+    if matches_scope(working_changes, scopes):
+        return "modified"
+    if verified_commit:
+        committed_diff = git_lines(repo_root, ["diff", "--name-only", f"{verified_commit}..HEAD"])
+        if committed_diff is None:
+            return "unknown-commit"
+        if matches_scope(set(committed_diff), scopes):
+            return "stale"
+        return "synced"
+    return "-"
+
+
+def discover_category(verifiers_dir: Path, category: str, repo_root: Path, working_changes: set[str]) -> list[dict]:
+    cat_dir = verifiers_dir / category
+    if not cat_dir.is_dir():
+        return []
+
+    default_tier = "fast" if category == "scripts" else ("formal" if category == "formals" else "manual")
+    items: list[dict] = []
+
+    for entry in sorted(cat_dir.iterdir(), key=lambda p: p.name):
+        if entry.name.startswith(".") or entry.name in IGNORED_NAMES:
+            continue
+
+        item_id = entry.stem if entry.is_file() else entry.name
+        meta: dict[str, object] = {}
+        run_path: Path | None = None
+        doc_path: Path | None = None
+
+        if entry.is_file():
+            if category == "scripts" and is_runnable_file(entry):
+                run_path = entry
+                meta = parse_script_comments(entry.read_text(encoding="utf-8", errors="replace"))
+            elif category in ("features", "formals") and entry.suffix == ".md":
+                doc_path = entry
+                meta = parse_frontmatter(entry.read_text(encoding="utf-8", errors="replace"))
+            else:
+                continue
+        elif entry.is_dir():
+            readme = entry / "README.md"
+            if readme.is_file():
+                doc_path = readme
+                meta.update(parse_frontmatter(readme.read_text(encoding="utf-8", errors="replace")))
+            run_candidate = find_runnable_in_dir(entry)
+            if run_candidate is not None:
+                run_path = run_candidate
+                script_meta = parse_script_comments(run_candidate.read_text(encoding="utf-8", errors="replace"))
+                for k, v in script_meta.items():
+                    meta.setdefault(k, v)
+            if doc_path is None and run_path is None:
+                continue
+        else:
+            continue
+
+        scopes = list(meta.get("scope", [])) if isinstance(meta.get("scope"), list) else []
+        verified_commit = str(meta["verified_commit"]) if meta.get("verified_commit") else None
+        drift = compute_drift(repo_root, scopes, verified_commit, working_changes)
+        rel_target = (run_path or doc_path or entry).relative_to(repo_root)
+
+        items.append(
+            {
+                "category": category,
+                "id": item_id,
+                "title": str(meta.get("title") or item_id),
+                "tier": str(meta.get("tier") or default_tier),
+                "scope": scopes,
+                "verified_commit": verified_commit,
+                "drift": drift,
+                "path": str(rel_target),
+                "run_path": run_path,
+                "item_dir": entry if entry.is_dir() else entry.parent,
+            }
+        )
+    return items
+
+
+def build_command(script_path: Path) -> list[str]:
+    try:
+        first_line = script_path.open("r", encoding="utf-8", errors="replace").readline()
+    except Exception:
+        first_line = ""
+    if os.access(script_path, os.X_OK) and first_line.startswith("#!"):
+        return [str(script_path)]
+    ext = script_path.suffix
+    if ext == ".py":
+        return [sys.executable, str(script_path)]
+    if ext in (".mjs", ".cjs", ".js"):
+        return ["node", str(script_path)]
+    if ext == ".ts":
+        return ["node", "--experimental-strip-types", str(script_path)]
+    if ext == ".sh":
+        return ["bash", str(script_path)]
+    return [str(script_path)]
+
+
+def filter_changed(items: list[dict], working_changes: set[str]) -> list[dict]:
+    matched = []
+    for it in items:
+        if it["drift"] in ("modified", "stale"):
+            matched.append(it)
+        elif it["category"] == "scripts" and not it["scope"] and working_changes:
+            matched.append(it)
+    return matched
+
+
+def cmd_list(args: argparse.Namespace, verifiers_dir: Path, repo_root: Path) -> int:
+    alias_map = {"feats": "features", "feat": "features", "formal": "formals", "script": "scripts"}
+    kind = alias_map.get(args.kind, args.kind)
+    categories = ["scripts", "features", "formals"] if kind == "all" else [kind]
+    working_changes = collect_working_changes(repo_root, args.since)
+
+    collected: list[dict] = []
+    for cat in categories:
+        cat_items = discover_category(verifiers_dir, cat, repo_root, working_changes)
+        if args.changed:
+            cat_items = filter_changed(cat_items, working_changes)
+        collected.extend(cat_items)
+
+    if args.json:
+        serializable = [{k: v for k, v in it.items() if k not in ("run_path", "item_dir")} for it in collected]
+        print(json.dumps(serializable, ensure_ascii=False, indent=2))
+        return 0
+
+    if not collected:
+        print("没有匹配的验证项。")
+        return 0
+
+    for cat in categories:
+        group = [it for it in collected if it["category"] == cat]
+        if not group:
+            continue
+        print(f"[{cat}] ({len(group)})")
+        for it in group:
+            scope_str = ", ".join(it["scope"]) if it["scope"] else "*"
+            drift_tag = f" [{it['drift']}]" if it["drift"] != "-" else ""
+            runnable_tag = " (runnable)" if cat == "formals" and it["run_path"] else ""
+            print(f"  - {it['id']} ({it['tier']}){drift_tag}{runnable_tag} -> {it['title']}")
+            print(f"    path: {it['path']} | scope: {scope_str}")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace, verifiers_dir: Path, repo_root: Path) -> int:
+    working_changes = collect_working_changes(repo_root, args.since)
+    categories = ["scripts", "formals"] if (args.formal or args.targets) else ["scripts"]
+
+    candidates: list[dict] = []
+    for cat in categories:
+        for it in discover_category(verifiers_dir, cat, repo_root, working_changes):
+            if it["run_path"] is not None:
+                candidates.append(it)
+
+    if args.targets:
+        selected = [
+            it
+            for it in candidates
+            if any(t == it["id"] or it["id"].startswith(t) or t in it["id"] for t in args.targets)
+        ]
+    else:
+        selected = candidates
+        if args.tier != "all":
+            allowed = {args.tier}
+            if args.formal:
+                allowed.add("formal")
+            selected = [it for it in selected if it["tier"] in allowed]
+        if args.changed:
+            selected = filter_changed(selected, working_changes)
+
+    if not selected:
+        print("没有可执行的匹配验证脚本。")
+        return 0
+
+    passed = 0
+    failed = 0
+    for it in selected:
+        run_path: Path = it["run_path"]
+        cmd = build_command(run_path)
+        env = os.environ.copy()
+        env["VERIFY_REPO_ROOT"] = str(repo_root)
+        env["VERIFY_DIR"] = str(verifiers_dir)
+        env["VERIFY_ITEM_DIR"] = str(it["item_dir"])
+
+        t0 = time.monotonic()
+        res = subprocess.run(cmd, cwd=repo_root, env=env, capture_output=True, text=True)
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+
+        if res.returncode == 0:
+            passed += 1
+            print(f"PASS {it['id']} ({elapsed_ms}ms) - {it['title']}")
+        else:
+            failed += 1
+            print(f"FAIL {it['id']} ({elapsed_ms}ms, exit {res.returncode}) - {it['title']}")
+            if res.stdout.strip():
+                for line in res.stdout.rstrip().splitlines():
+                    print(f"  | {line}")
+            if res.stderr.strip():
+                for line in res.stderr.rstrip().splitlines():
+                    print(f"  | {line}")
+
+    print(f"\n汇总: {passed} 通过, {failed} 失败, 共 {len(selected)} 项")
+    return 1 if failed > 0 else 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    repo_root = Path(args.repo_root).resolve()
+    vdir = repo_root / "verifiers"
+    for sub in ("scripts", "features", "formals"):
+        (vdir / sub).mkdir(parents=True, exist_ok=True)
+
+    dest_script = vdir / "verify"
+    src_script = Path(__file__).resolve()
+    if src_script != dest_script and not dest_script.exists():
+        shutil.copyfile(src_script, dest_script)
+        dest_script.chmod(dest_script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    readme_path = vdir / "README.md"
+    if not readme_path.exists():
+        readme_path.write_text(
+            "# 项目验证集合 (verifiers)\n\n"
+            "- `./verifiers/verify run` 执行 `scripts/` 中的确定性验证脚本\n"
+            "- `./verifiers/verify list [all|scripts|features|formals] [--changed]` 列出各分类验证项与变更漂移状态\n",
+            encoding="utf-8",
+        )
+
+    harness_path = vdir / "features" / "HARNESS.md"
+    if not harness_path.exists():
+        harness_path.write_text(
+            "# 应用驱动底座说明 (Harness)\n\n"
+            "我们还没想好整个应用驱动底座（统一启动、环境隔离、探活检查、取证留存与清理回收）的具体实现方案。\n\n"
+            "现阶段 `features/` 下的文档先记录业务前置条件、用户操作路径与可观测预期结果。\n",
+            encoding="utf-8",
+        )
+
+    print(f"已初始化验证目录: {vdir}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="verify", description="Project verifiers runner and index")
+    parser.add_argument("--dir", help="Explicit path to verifiers/ directory")
+    sub = parser.add_subparsers(dest="subcommand")
+
+    p_run = sub.add_parser("run", help="Execute deterministic verification scripts")
+    p_run.add_argument("targets", nargs="*", help="Optional verifier IDs or substrings")
+    p_run.add_argument("--tier", choices=["fast", "smoke", "all"], default="fast", help="Execution tier filter")
+    p_run.add_argument("--changed", action="store_true", help="Only run items affected by changed files or stale commits")
+    p_run.add_argument("--since", help="Compare git diff since ref (e.g. HEAD~1 or main)")
+    p_run.add_argument("--formal", action="store_true", help="Include runnable items under formals/")
+
+    p_list = sub.add_parser("list", help="List scripts, features, or formals")
+    p_list.add_argument(
+        "kind",
+        nargs="?",
+        default="all",
+        choices=["all", "scripts", "script", "features", "feats", "feat", "formals", "formal"],
+        help="Category to list",
+    )
+    p_list.add_argument("--changed", action="store_true", help="Only show items affected by current changes or stale")
+    p_list.add_argument("--since", help="Compare git diff since ref")
+    p_list.add_argument("--json", action="store_true", help="Output JSON")
+
+    p_init = sub.add_parser("init", help="Initialize verifiers/ skeleton in target repository")
+    p_init.add_argument("repo_root", nargs="?", default=".", help="Target repository root")
+
+    args = parser.parse_args()
+    if args.subcommand == "init":
+        return cmd_init(args)
+
+    verifiers_dir = resolve_verifiers_dir(args.dir)
+    repo_root = verifiers_dir.parent
+
+    if args.subcommand is None:
+        default_args = argparse.Namespace(targets=[], tier="fast", changed=False, since=None, formal=False)
+        return cmd_run(default_args, verifiers_dir, repo_root)
+    if args.subcommand == "list":
+        return cmd_list(args, verifiers_dir, repo_root)
+    if args.subcommand == "run":
+        return cmd_run(args, verifiers_dir, repo_root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

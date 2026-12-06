@@ -14,10 +14,9 @@ def parse_args():
     return parser.parse_args()
 
 def find_session_by_id_or_name(session_ref):
-    # Candidate base directories (including standard Claude and Codefuse engine paths)
+    # Candidate base directories for Claude Code session logs
     base_dirs = [
         os.path.expanduser("~/.claude/projects"),
-        os.path.expanduser("~/.codefuse/engine/cc/projects")
     ]
     
     possible_names = [session_ref]

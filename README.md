@@ -18,7 +18,7 @@ Agent Skill 可能非常个性化，很多都是用户个人最佳实践的提�
 
 ### 三方大型 Skill 集合的收敛方案（Composite Skill）
 
-开源社区中的一些重型项目（如 `hyperframes`、`open-slide`、`blender-skills`）往往自带十几乃至二十几个细粒度 Skill。如果将它们直接平铺安装到 `~/.agents/skills` 或 `~/.gemini/config/skills`，不仅会挤占全局技能列表，还会把大量低频子技能的 description 常驻塞进 Agent 的初始上下文。
+开源社区中的一些重型项目（如 `hyperframes`、`open-slide`、`blender-skills`、`pstack/poteto`）往往自带十几乃至几十个细粒度 Skill。如果将它们直接平铺安装到 `~/.agents/skills` 或 `~/.gemini/config/skills`，不仅会挤占全局技能列表，还会把大量低频子技能的 description 常驻塞进 Agent 的初始上下文。
 
 本仓库对这类三方大型 Skill 集合统一采用「复合技能路由器（Composite Skill Router）」结构进行二次封装：
 
@@ -36,22 +36,19 @@ Agent Skill 可能非常个性化，很多都是用户个人最佳实践的提�
 
 ### 手动安装
 
-在同时使用 `antigravity-cli`, `opencode`, `pi` 等不同 Agent 工具时，详尽的 skills 安装说明与最佳实践如下：
-
-1. **原始文件保持在 git 目录**
-2. **在 `~/.agents/skills` 目录物理拷贝同步**（支持差异比对与覆盖提示，供 `opencode`, `pi` 等工具使用）
-3. **在 `~/.gemini/config/skills` 目录物理拷贝同步**（符合 Antigravity / Antigravity CLI 官方标准）
-
-你可以克隆项目仓库后，直接运行以下脚本来自动完成安装与同步：
+克隆项目仓库后，可直接运行 `link_skills.py` 将技能同步到本地配置目录：
 
 ```bash
 chmod +x link_skills.py
 python3 link_skills.py
 ```
 
-该脚本会自动探测你系统中的 `~/.agents`、`~/.claude` 和 `~/.gemini/config` 等目录，并在这些已存在的目录下执行物理技能目录的同步与拷贝。若目标目录中已存在且文件有修改，会交互式提示您确认覆盖（若均不存在，则默认在 `~/.agents/skills` 和 `~/.gemini/config/skills` 中创建并拷贝）。
+脚本的具体行为如下：
 
-此外，脚本在执行时，若目标目录下不存在 `agents.md`，它会自动在该目录下创建一个 `agents.md` 说明文件，指明这里的 skills 是复制自哪个本地物理仓库路径，提示在该工作区下编辑 skills 时应优先编辑源路径并重新运行 `link_skills.sh` 脚本；若目标目录下已存在该文件，则跳过生成。
+- 原始文件保持在 git 仓库目录，通过物理拷贝同步至 `~/.gemini/config/skills`（若使用 `opencode`、`pi` 等工具，可手动将所需技能复制到 `~/.agents/skills`）。
+- 在交互式终端运行时，会列出 `skills_parked/` 下的技能供按需勾选一并同步；非交互式环境下仅同步 `skills/` 中的活跃技能。
+- 通过 `~/.gemini/config/cafe3310-managed-skills.json` 记录各仓库管理的技能清单：若目标目录已有同名技能且属于其他仓库管理则跳过；若未被任何仓库标记管理会提示确认是否接管；已从仓库移除或取消勾选的技能会提示通过 `trash` 或备份目录安全清理。
+- 若仓库根目录存在 `GLOBAL_AGENTS.md`，脚本会将其与 `~/.gemini/config/GEMINI.md` 做并排差异比对，并在确认后覆盖更新。
 
 ### 自动安装
 
@@ -71,7 +68,7 @@ python3 link_skills.py
 
 #### 规范驱动与日志协作范式 / [guide](skills/guide)
 
-基于规范驱动与日志记录的轻量级人机协作项目开发与管理方案，包含 `/guide load`、`/guide spec`、`/guide handoff`、`/guide test`、`/guide log` 子命令。用户控制开发节奏，Agent 负责文档撰写、任务拆分、开发执行和日志记录。
+基于规范驱动与日志记录的轻量级人机协作项目开发与管理方案，包含 `/guide load`、`/guide spec`、`/guide handoff`、`/guide verify`、`/guide cleanup`、`/guide log`、`/guide help`、`/guide readme` 等子命令（并支持按名称从 `references/` 动态加载扩展子命令）。用户控制开发节奏，Agent 负责文档撰写、任务拆分、开发执行和日志记录。
 
 #### 面向切面的产品策划与需求拆解 / [aop-product-planner](skills/aop-product-planner)
 
@@ -139,6 +136,20 @@ python3 link_skills.py
 
 对日常代码开发与版本控制过程的辅助。
 
+#### Poteto 严谨工程与验证套件 / [poteto](skills/poteto)
+
+将上游 `pstack` 剥离特定编辑器私有绑定后收敛而成的复合工程技能（Composite Skill）。支持通过 `poteto <分类> <名称>`、`poteto <名称>` 或 `poteto mode <任务>` 按需加载内部的 18 套执行剧本与 50 个子技能（含 `understand` 代码拆解溯源、`design` 架构与多代理对抗评审、`verify` 破坏面脚本求证与 TLA+ 状态图验证、`craft` 类型规范与注释/AI 腔清理、`ops` 决策留痕与防呆固化，以及 24 条 `principle` 原子工程原则）。它与下方的 [poteto-help](skills/poteto-help)、[poteto-list](skills/poteto-list) 配套成组：不确定用哪个子项时先调 `poteto-help` 选型并生成提示词，想浏览全貌时调 `poteto-list` 查清单，确定目标后调 `poteto` 执行（详细裁剪与集成记录见各目录下的 `HUMAN.md`）。
+（来源：https://github.com/cursor/plugins/tree/main/pstack）
+
+#### Poteto 选型与提示词顾问 / [poteto-help](skills/poteto-help)
+
+与 [poteto](skills/poteto) 配套的零副作用引导技能，保留并适配了原版 `poteto-help` 的能力。当面对具体研发任务拿不准该选用 `poteto` 中的哪个剧本、工具或原则，或者需要辨析相近工具（如 `interrogate` 与 `blast-radius`）并获取一条可直接发送的 `poteto ...` 提示词时调用，只负责解答与拟定提示词，不直接启动重型执行。
+（来源：https://github.com/cursor/plugins/tree/main/pstack）
+
+#### Poteto 全景目录速查 / [poteto-list](skills/poteto-list)
+
+与 [poteto](skills/poteto)、[poteto-help](skills/poteto-help) 配套的查阅技能。由于复合技能将数十个子技能收纳在内部目录中不常驻显示，调用 `poteto-list`（支持传入分类名如 `poteto-list verify`、`poteto-list principle`）即可在对话中完整列出 `poteto` 收录的所有工具、剧本、配套脚本、运行边界规则与工程原则指南，并附带本地文件链接。
+
 #### 跨会话任务交接 / [handoff](skills_parked/handoff)
 
 编写或更新交接文档，以便拥有全新上下文的下一个 Agent 可以继续此项工作。它会基于当前进展、目标（包括当前 TODO 文件）、近期尝试（已生效/未生效方案）、推荐技能以及后续步骤，在项目根目录下生成或更新 `HANDOFF.md`。支持根据传入参数定制任务焦点，并生成一段可供用户在全新 Agent 对话中一键粘贴的交接指令，实现快速交接与断点续传。
@@ -187,7 +198,11 @@ python3 link_skills.py
 
 #### 内容语气调整 / [content-tone-adjuster](skills/content-tone-adjuster)
 
-深度调整文本风格。内置用于消除 AI 刻板表达的「去模型味儿」模式和去除浮夸大词与宏大叙事的「平实务实化」模式。适用于将 AI 初稿转化为更自然、更务实的沟通文案或博客。
+深度调整文本风格。内置四种语气方向：「cafe3310 的移除 AI 常用滥用表达风格」、「移除大词风格」、「hexiecs 的极简直白风」与「学术研究风（去公司战役感）」，并支持将满意的改写 diff 沉淀为历史经验复用。适用于将 AI 初稿或职场黑话文档转化为更自然、平实或客观的表达。
+
+#### 编辑风 HTML 沟通报告工作流 / [editorial-html-report](skills/editorial-html-report)
+
+面向技术方案与跨团队沟通场景的复合技能（Composite Skill），涵盖「从 Markdown 源文档生成单文件纸白编辑风 HTML 报告」「清理杂乱视觉元素与冗余二级标签」「整理自然平实的中文文风与语气」三个按需加载的子技能（`build-html-report`、`cleanup-html-report`、`polish-tone`），并内置基准 CSS 与无头 Chrome 截图自检规范。
 
 ### 六、内容处理和转换
 

@@ -22,7 +22,7 @@ depends_on_binary:
 
 1. 默认仓库定位顺序
    - 若用户显式指定了仓库路径，或当前工作目录本身位于某个 Obsidian 仓库内（存在 `.obsidian` 目录），直接使用该仓库。
-   - 否则优先查找名为 `obsidian-agi` 的仓库（通过读取系统 Obsidian 注册表 `~/Library/Application Support/obsidian/obsidian.json` 或常见路径如 `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/obsidian-agi`、`~/workspace/obsidian-agi`）。
+   - 否则优先通过读取系统 Obsidian 注册表（`obsidian.json`）查找名为 `obsidian-agi`（或 `cafe3310-db`）的仓库。
    - 若仓库根目录下存在 `AGENTS.md`，在写入笔记前先读取并遵守其中的仓库约定。
 2. 归档笔记存放目录（`./cafe3310/archives`）
    - 所有通过本技能生成的解析与说明文档，默认统一存放在目标 Obsidian 仓库的 `./cafe3310/archives` 目录下（该目录由本技能维护，内含 `README.md` 说明目录职责与归档规则；若在新仓库首次运行且该目录尚无 `README.md`，应一并创建）。
