@@ -61,6 +61,7 @@ depends_on_binary:
   - **禁止 `array.map`**：重复卡片/列表项必须在 JSX 中显式单独实例化，确保 In-browser Inspector 能够精准选定和编辑单个节点。
   - **模块契约**：单套 Deck 默认是单一入口 `slides/<id>/index.tsx` + `assets/`（除非项目 `AGENTS.md` 另有分文件约定）。
   - **讲者讲稿**：必须通过 `export const notes: (string | undefined)[]` 导出并与页面索引对齐，供 Presenter 模式读取。严禁以单独的 markdown 文件交付讲稿。
+  - **每页时间预算**：当用户要求控时或分配演讲总时长时，可通过 `export const durations: (number | undefined)[]`（单位秒，与页面索引对齐）为各页设置时间预算，供 Presenter 模式计时提示。
   - **视觉预览**：Dev Server 启动时，可通过 `/s/<id>/preview?p=N` 路由进行无头截图或渲染审查。
   - **底层原语规范索引**：见 `subskills/slide-authoring/references/`：
     - `design-system.md`（`export const design: DesignSystem` 与 `var(--osd-X)` 变量）
