@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseCliArgs, resolveDeck, checkStaticSource } from './lib/deck-parser.mjs';
+import { parseCliArgs, resolveDeck, checkStaticSource } from './deck-parser.mjs';
 
 const args = parseCliArgs(process.argv.slice(2));
 const repoRoot = path.resolve(args.repo || process.env.VERIFY_REPO_ROOT || process.cwd());
