@@ -198,11 +198,15 @@ python3 link_skills.py
 
 #### 内容语气调整 / [content-tone-adjuster](skills/content-tone-adjuster)
 
-深度调整文本风格。内置四种语气方向：「cafe3310 的移除 AI 常用滥用表达风格」、「移除大词风格」、「hexiecs 的极简直白风」与「学术研究风（去公司战役感）」，并支持将满意的改写 diff 沉淀为历史经验复用。适用于将 AI 初稿或职场黑话文档转化为更自然、平实或客观的表达。
+深度调整文本风格。内置五种语气方向：「cafe3310 的移除 AI 常用滥用表达风格」、「移除大词风格」、「hexiecs 的极简直白风」、「学术研究风（去公司战役感）」与「消除生造词（Gemini 4 用）」，并支持将满意的改写 diff 沉淀为历史经验复用。适用于将 AI 初稿、职场黑话文档或夹杂生造词与过度省略的技术报告转化为更自然、平实、通顺的表达。
 
 #### 编辑风 HTML 沟通报告工作流 / [editorial-html-report](skills/editorial-html-report)
 
 面向技术方案与跨团队沟通场景的复合技能（Composite Skill），涵盖「从 Markdown 源文档生成单文件纸白编辑风 HTML 报告」「清理杂乱视觉元素与冗余二级标签」「整理自然平实的中文文风与语气」三个按需加载的子技能（`build-html-report`、`cleanup-html-report`、`polish-tone`），并内置基准 CSS 与无头 Chrome 截图自检规范。
+
+#### 技术分享 Slide Deck 制作与协作工作流 / [tech-talk-slide-craft](skills/tech-talk-slide-craft)
+
+配合 [openslide](skills/openslide)、[guide](skills/guide) 与 [content-tone-adjuster](skills/content-tone-adjuster) 使用的个人技术分享幻灯片工作流，沉淀自多套 2026 真实分享项目的合作与纠偏轨迹。涵盖六阶段制作与批改节奏、浅色纸面极简视觉禁忌（去侧边圆角粗边装饰、去冗余顶栏与边框、合成微缩软件界面演示）、讲者高频文案纠偏语感库、封板后 PPTX / 单页矢量 PDF 导出、三段式串场手册与手机纯文本提词稿规范，并内置可跨项目复用的静态约束、文风脱敏与 1920×1080 无头 Chrome 渲染验证脚本。
 
 ### 六、内容处理和转换
 

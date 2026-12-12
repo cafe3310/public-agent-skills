@@ -1,6 +1,6 @@
 ---
 name: content-tone-adjuster
-description: 调整内容风格，提供「cafe3310 的移除 AI 常用滥用表达风格」「移除大词风格」「hexiecs 的极简直白风」「学术研究风（去公司战役感）」四种方向
+description: 调整内容风格，提供「cafe3310 的移除 AI 常用滥用表达风格」「移除大词风格」「hexiecs 的极简直白风」「学术研究风（去公司战役感）」「消除生造词（Gemini 4 用）」五种方向
 license: Apache-2.0
 author: github/cafe3310
 depends_on_skill: []
@@ -13,12 +13,13 @@ depends_on_binary: []
 
 此技能旨在帮助 Agent 对既有文本或文档进行深度的风格和语气调整。
 
-当前，它集成了四种常用的文本调整方向：
+当前，它集成了五种常用的文本调整方向：
 
 1. **cafe3310 的移除 AI 常用滥用表达风格**：侧重于消除 AI 生成文本中的套路化表达、过度奉承、长难句和刻板的机器感，让行文更像人类自然写的散文或博客。
 2. **移除大词风格**：侧重于去除职场「大词」「黑话」与「宏大叙事」，将浮夸修辞转化为低调、务实、平实的操作性语言。
 3. **hexiecs 的极简直白风**：侧重于极度精简、直接断言、不绕弯子、拒绝正反对比句式和总结性套话，适合快速问答、技术解答或核心观点输出。
 4. **学术研究风（去公司战役感）**：侧重于利用「公司战役」与「学术研究」的对立特性，清除拟人、比喻、战斗风格用语与激情修辞，直接陈述事物本质，保持客观中立的研究与工程范式。
+5. **消除生造词（Gemini 4 用）**：侧重于排查和修正文档中的生造压缩词、过度省略、英文直译腔、过密长句、并列失衡与数字口径不一致问题，先列问题清单再按确认结果做局部改写。
 
 ## 工作流
 
@@ -33,6 +34,7 @@ depends_on_binary: []
      2. 移除大词风格
      3. hexiecs 的极简直白风
      4. 学术研究风（去公司战役感）
+     5. 消除生造词（Gemini 4 用）
    - **Markdown 格式处理**：是否要一并移除过多的 MD 加粗/列表格式（例如将 `- **Point A**: explain A` 简化为 `- Point A, explain A`）？
    - **篇幅控制**：是保持原有文字量与细节丰富度？还是对文字内容一并进行精简？
 
@@ -46,6 +48,7 @@ depends_on_binary: []
 - 如果用户选择“2”或“移除大词风格”，请读取文件：`skills/content-tone-adjuster/grounded-writer/prompt.md`
 - 如果用户选择“3”或“hexiecs 的极简直白风”，请读取文件：`skills/content-tone-adjuster/talk-normal/prompt.md`
 - 如果用户选择“4”或“学术研究风（去公司战役感）”，请读取文件：`skills/content-tone-adjuster/academic-research/prompt.md`
+- 如果用户选择“5”或“消除生造词（Gemini 4 用）”，请读取文件：`skills/content-tone-adjuster/plain-clarity/prompt.md`
 
 ### 第三步：执行调整与审查反馈
 
@@ -67,7 +70,7 @@ depends_on_binary: []
    ---
    date: YYYY-MM-DD HH:mm
    user_instruction: "用户的指示概要"
-   style: "cafe3310 的移除 AI 常用滥用表达风格 / 移除大词风格 / hexiecs 的极简直白风 / 学术研究风（去公司战役感）"
+   style: "cafe3310 的移除 AI 常用滥用表达风格 / 移除大词风格 / hexiecs 的极简直白风 / 学术研究风（去公司战役感） / 消除生造词（Gemini 4 用）"
    ---
    diff --git ...
    ```
