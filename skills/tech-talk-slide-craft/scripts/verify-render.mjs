@@ -297,6 +297,11 @@ async function main() {
       const url = `${baseUrl}/s/${deck.slideId}/preview?p=${page.pageNumber}`;
       await client.send('Page.navigate', { url });
       await new Promise((r) => setTimeout(r, 420));
+      await client.send('Runtime.evaluate', {
+        awaitPromise: true,
+        expression: `document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]) : Promise.resolve()`,
+      });
+      await new Promise((r) => setTimeout(r, 120));
 
       const evalRes = await client.send('Runtime.evaluate', {
         expression: EVAL_PAGE_SCRIPT,

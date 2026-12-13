@@ -34,6 +34,8 @@ depends_on_binary:
   读取 [references/copy-tone-and-corrections.md](./references/copy-tone-and-corrections.md)
 - 封板纪律、PPTX 与单页无页码 PDF 导出、三段式串场手册与手机纯文本提词稿：
   读取 [references/freeze-export-and-stage-cues.md](./references/freeze-export-and-stage-cues.md)
+- 多 Deck Monorepo 组织、`style-reference/` 截图与单页离线 HTML 归档、历史 Tailwind 工程迁入样式隔离与逐像素验证踩坑：
+  读取 [references/monorepo-style-archive-and-migration.md](./references/monorepo-style-archive-and-migration.md)
 
 ## 2. 六阶段标准协作流程
 
@@ -78,4 +80,4 @@ depends_on_binary:
 - 1920×1080 真实 Headless Chrome 渲染检查（R01–R06，输出截图与 `metrics.json`）：
   `node <skill_dir>/scripts/verify-render.mjs --repo <repo_root> [--slide-id <id>] [--url http://localhost:5173]`
 
-说明：`verify-render.mjs` 依赖本地 `open-slide` 预览服务处于运行状态和本机 Chrome 二进制，自动使用临时 `--user-data-dir` 并在结束时仅关闭自身子进程 PID。
+说明：`verify-render.mjs` 依赖本地 `open-slide` 开发预览服务（`open-slide dev`）和本机 Chrome 二进制，自动等待 `document.fonts.ready`、使用临时 `--user-data-dir` 并在结束时仅关闭自身子进程 PID；三套脚本均自动兼容单项目 `slides/<id>` 与 Monorepo `projects/openslides/slides/<id>` 两种目录结构。

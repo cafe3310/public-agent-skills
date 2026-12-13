@@ -18,14 +18,19 @@ export function parseCliArgs(argv) {
   return opts;
 }
 
+export function findSlidesBaseDir(repoRoot) {
+  const flatDir = path.join(repoRoot, 'slides');
+  if (fs.existsSync(flatDir)) return flatDir;
+  const monorepoDir = path.join(repoRoot, 'projects', 'openslides', 'slides');
+  if (fs.existsSync(monorepoDir)) return monorepoDir;
+  throw new Error(`No slides/ directory found in ${repoRoot} (checked slides/ and projects/openslides/slides/)`);
+}
+
 export function discoverSlideId(repoRoot, explicitId) {
   if (explicitId) return explicitId;
   if (process.env.SLIDE_ID) return process.env.SLIDE_ID;
 
-  const slidesDir = path.join(repoRoot, 'slides');
-  if (!fs.existsSync(slidesDir)) {
-    throw new Error(`No slides/ directory found in ${repoRoot}`);
-  }
+  const slidesDir = findSlidesBaseDir(repoRoot);
   const candidates = fs
     .readdirSync(slidesDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(slidesDir, d.name, 'index.tsx')))
@@ -37,7 +42,7 @@ export function discoverSlideId(repoRoot, explicitId) {
   }
   if (candidates.length > 1) {
     throw new Error(
-      `Multiple decks found under slides/ (${candidates.join(', ')}). Pass --slide-id <id> or set SLIDE_ID.`,
+      `Multiple decks found under ${path.relative(repoRoot, slidesDir)}/ (${candidates.join(', ')}). Pass --slide-id <id> or set SLIDE_ID.`,
     );
   }
   return candidates[0];
@@ -45,7 +50,8 @@ export function discoverSlideId(repoRoot, explicitId) {
 
 export function resolveDeck(repoRoot, explicitSlideId) {
   const slideId = discoverSlideId(repoRoot, explicitSlideId);
-  const deckDir = path.join(repoRoot, 'slides', slideId);
+  const slidesDir = findSlidesBaseDir(repoRoot);
+  const deckDir = path.join(slidesDir, slideId);
   const indexPath = path.join(deckDir, 'index.tsx');
   if (!fs.existsSync(indexPath)) {
     throw new Error(`Deck index not found: ${indexPath}`);
