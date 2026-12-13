@@ -1,10 +1,11 @@
 ---
 name: tech-talk-slide-craft
 description: >-
-  Workflow, visual taste, revision habits, deterministic verification scripts, and stage-cue handoff
-  for building clean, paper-white technical talk Slide Decks with open-slide in cafe3310's style.
-  Use whenever the user asks to create, restructure, declutter, tone-polish, verify, export, or write
-  stage scripts for a technical presentation deck, conference talk, or meetup slides.
+  Workflow, visual taste, revision habits, deterministic verification scripts, stage-cue handoff,
+  and on-demand style-reference curation for building clean, paper-white technical talk Slide Decks
+  with open-slide in cafe3310's style. Use whenever the user asks to create, restructure, declutter,
+  tone-polish, verify, export, write stage scripts, or curate/archive style references (external web
+  slides, videos, style guides, PNG compression) for a technical presentation deck.
 license: Apache-2.0
 author: github/cafe3310
 depends_on_skill:
@@ -14,6 +15,7 @@ depends_on_skill:
 depends_on_binary:
   - node
   - npx
+  - pngquant
 ---
 
 # 技术分享 Slide Deck 制作与协作工作流
@@ -22,10 +24,14 @@ depends_on_binary:
 
 本技能负责讲者的个人协作节奏、审美边界、语感纠偏与确定性验证；底层 `open-slide` 原语契约继续遵守 `openslide` 技能，文档与提交节奏遵守 `guide` 技能，逐句消词遵守 `content-tone-adjuster` 技能。
 
-## 1. 按需加载参考文档（不要一次性全部读入）
+## 1. 按需加载专项子技能与参考文档（不要一次性全部读入）
 
-根据当前所处阶段，读取对应的专项规范：
+根据当前所处阶段或任务类型，读取对应的专项子技能或参考规范：
 
+- 按需子技能——端到端验证与视觉复核（Launch 启动预览、Doctor 检查环境、分层 Drive 执行静态/文风/脱敏/1920×1080 真实渲染门禁、Evidence 证据核查、安全 Cleanup 回收进程，以及布局简洁度与口播台词主观复核清单）：
+  读取 [subskills/verify-slides/SKILL.md](./subskills/verify-slides/SKILL.md)
+- 按需子技能——整理与归档风格参考（外部 Web Slide 仓库深/浅双版截图与离线 HTML、保留交互 `web-app/` 与视频、自建 Style Guide 归档、演讲视频切分素材入库、`pngquant` 高保真压缩、总索引同步及可选 Obsidian 演讲解析联动）：
+  读取 [subskills/curate-style-reference/SKILL.md](./subskills/curate-style-reference/SKILL.md)
 - 启动项目、收集素材、听口述定大纲、分批按页纠偏与隐藏/拆页操作：
   读取 [references/collaboration-and-revision.md](./references/collaboration-and-revision.md)
 - 画布视觉体系、去框留白、禁用装饰、合成软件界面演示与页面节奏：
@@ -54,7 +60,7 @@ depends_on_binary:
    - 跑确定性验证脚本清理溢出、孤儿换行、侧边装饰与画布过密，再进入下一批。
 5. 补齐演讲者大纲与文风消词
    - 结构稳定后，参考讲者既往宣讲风格补齐全套 `export const notes`（平实口播主干 + `---` + 备查要点）。
-   - 执行 `content-tone-adjuster`（重点排查生造词、压缩词、过度比喻与大词），输出 diff 请讲者挑选定稿，同步更新画布与 `notes`。
+   - 执行 `content-tone-adjuster`，优先选用「`移除大词风格`」与「`消除生造词（Gemini 4 用）`」两种方向（并按其流程先加载 `experiences/` 中对应的幻灯片 `.diff` 样本），输出 diff 请讲者挑选定稿，同步更新画布与 `notes`。
 6. 导出、封板与临场交付
    - 导出原生可编辑 PPTX（含演讲者备注）及按需导出单页无页码 16:9 矢量 PDF。
    - 一旦讲者确认「已发主办方 / 封板」，立即冻结 `slides/` 目录不再改任何 `.tsx` 文件；随后按需产出「逐页三段式串场手册」和「无 Markdown 符号 + 带累计时间窗口的手机纯文本提词稿 `.txt`」。
@@ -79,5 +85,9 @@ depends_on_binary:
   `node <skill_dir>/scripts/verify-tone.mjs --repo <repo_root> [--slide-id <id>] [--desensitize-file <json>]`
 - 1920×1080 真实 Headless Chrome 渲染检查（R01–R06，输出截图与 `metrics.json`）：
   `node <skill_dir>/scripts/verify-render.mjs --repo <repo_root> [--slide-id <id>] [--url http://localhost:5173]`
+- 规则反例自测（验证 S01–S05/S08 与 T01–T07 规则均能拦截真实违规样本且干净样本零误报）：
+  `node <skill_dir>/scripts/selftest-verifiers.mjs`
+- `style-reference/` PNG 高保真压缩（`pngquant --quality=80-95 --speed 1 --skip-if-larger`，支持 `--dry-run`）：
+  `node <skill_dir>/scripts/compress-style-pngs.mjs <target_dir> [--dry-run]`
 
-说明：`verify-render.mjs` 依赖本地 `open-slide` 开发预览服务（`open-slide dev`）和本机 Chrome 二进制，自动等待 `document.fonts.ready`、使用临时 `--user-data-dir` 并在结束时仅关闭自身子进程 PID；三套脚本均自动兼容单项目 `slides/<id>` 与 Monorepo `projects/openslides/slides/<id>` 两种目录结构。
+说明：完整端到端验证规程（Launch / Doctor / Drive / Evidence / Cleanup）与主观视觉/口播复核清单见按需子技能 [subskills/verify-slides/SKILL.md](./subskills/verify-slides/SKILL.md)。`verify-render.mjs` 依赖本地 `open-slide` 开发预览服务（`open-slide dev`）和本机 Chrome 二进制，自动等待 `document.fonts.ready`、使用临时 `--user-data-dir` 并在结束时仅关闭自身子进程 PID；三套脚本均自动兼容单项目 `slides/<id>` 与 Monorepo `projects/openslides/slides/<id>` 两种目录结构。

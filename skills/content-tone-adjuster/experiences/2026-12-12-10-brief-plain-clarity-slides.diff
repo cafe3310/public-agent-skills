@@ -1,0 +1,81 @@
+---
+date: 2026-12-12 10:20
+user_instruction: "对技术分享 Slide Deck 与讲稿做「消除生造词（Gemini 4 用）」修订：去掉生造词、过度压缩词、硬译词与职场比喻，改用具体工程术语和带「」框定的自然动宾表达"
+style: "消除生造词（Gemini 4 用）"
+---
+diff --git a/slides/.../pages/P07.tsx b/slides/.../pages/P07.tsx
+--- a/slides/.../pages/P07.tsx
++++ b/slides/.../pages/P07.tsx
+@@ -1,2 +1,2 @@
+-            胶水与状态总线
+-            高频轨迹沉淀为 Skill
++            数据转发与状态管理
++            高频轨迹固化为 Skill
+
+diff --git a/slides/.../pages/P09.tsx b/slides/.../pages/P09.tsx
+--- a/slides/.../pages/P09.tsx
++++ b/slides/.../pages/P09.tsx
+@@ -1,4 +1,4 @@
+-            coord="高密度 × 低成功"
+-            desc="暂不做重功能，沉淀为公开案例。"
+-            desc="补上下文、收紧工具或进后训练。"
+-    <BottomBar takeaway="先收真实轨迹，再按十字轴决定做按钮还是卷 Harness" />
++            coord="高密度 × 低成功率"
++            desc="暂不做固定功能，整理为公开案例。"
++            desc="补全上下文、约束工具调用或送入后训练。"
++    <BottomBar takeaway="先收集真实轨迹，再按 2x2 分类决定做成功能还是优化 Harness" />
+
+diff --git a/slides/.../pages/P10b.tsx b/slides/.../pages/P10b.tsx
+--- a/slides/.../pages/P10b.tsx
++++ b/slides/.../pages/P10b.tsx
+@@ -1,4 +1,4 @@
+-            <span ...>黑盒逻辑与散落的暗知识</span>
+-            Agent 打开应用就能自发现状态、样式与接口边界
+-            消除依赖口口相传的暗知识。
+-    <BottomBar takeaway="让软件本身可自描述，少靠隐式魔法和外部记忆" />
++            <span ...>黑盒逻辑与散落的隐性约定</span>
++            Agent 打开应用就能直接看到状态、样式与接口指引
++            减少依赖「口口相传」的隐性经验。
++    <BottomBar takeaway="让软件本身「可以自我描述」，减少「隐藏逻辑」和「人工记忆」" />
+
+diff --git a/slides/.../pages/P10d.tsx b/slides/.../pages/P10d.tsx
+--- a/slides/.../pages/P10d.tsx
++++ b/slides/.../pages/P10d.tsx
+@@ -1 +1 @@
+-    <BottomBar takeaway="好被人类分治的网状服务，未必好被 Agent 局部修改" />
++    <BottomBar takeaway="适合人类按模块分工的「分层」或「网状」结构，未必适合 Agent 持续增量修改" />
+
+diff --git a/slides/.../pages/P11.tsx b/slides/.../pages/P11.tsx
+--- a/slides/.../pages/P11.tsx
++++ b/slides/.../pages/P11.tsx
+@@ -1,2 +1,2 @@
+-            desc="清晰报错回传，让模型自主修复。"
+-    <BottomBar takeaway="顺应模型在 RL 中练熟的机制，少搞脱离分布的小巧思" />
++            desc="提供清晰的报错信息，让模型自主修复。"
++    <BottomBar takeaway="顺应模型在 RL 中已经「熟练掌握」的机制，少做脱离训练分布的特殊设计" />
+
+diff --git a/slides/.../pages/P12.tsx b/slides/.../pages/P12.tsx
+--- a/slides/.../pages/P12.tsx
++++ b/slides/.../pages/P12.tsx
+@@ -1,4 +1,4 @@
+-            title="题面质检与 Rubric 定义"
+-            desc="用单测或裁判核验终态，给出 Reward。"
+-    <BottomBar takeaway="入口把关一次，比跑偏后返工便宜得多" />
+-    <BottomBar takeaway="在过程里早纠偏一次，胜过交付后收拾残局" />
++            title="题目质量检查与 Rubric 定义"
++            desc="用代码测试或 Judge 方案检查结果，给出 Reward。"
++    <BottomBar takeaway="在输入时 Verify 并要求用户澄清，比跑偏后返工省事得多" />
++    <BottomBar takeaway="在执行过程中尽早纠偏，避免交付后再处理错误结果" />
+
+diff --git a/slides/.../pages/P13_P22.tsx b/slides/.../pages/P13_P22.tsx
+--- a/slides/.../pages/P13_P22.tsx
++++ b/slides/.../pages/P13_P22.tsx
+@@ -1,4 +1,4 @@
+-            先切安全、延迟、无障碍三类高信噪比回路，并用人类 PR Review 做安全护栏。
+-            title="理解工具报错契约" / desc="见过模糊报错如何拖死模型..."
+-            role="异步训推解耦 RL 框架，Proxy Worker 零改代码直连真实轨迹。"
+-            detail="设计期用十字轴决策；开发期做内联、自描述、可重放与树状结构..."
++            先从「安全，延迟，无障碍」三类反馈明确、噪声低的任务切入，并用人工 PR Review 控制风险。
++            title="理解工具报错该怎么写" / desc="见过模糊报错如何让模型反复卡住..."
++            role="异步训练与推理分离的 RL 框架，Proxy Worker 无需改业务代码即可接入轨迹。"
++            detail="功能设计考虑「成功率」「使用频率」；开发期把 Spec 写入 UI 属性、内置调试规范并采用树状架构..."

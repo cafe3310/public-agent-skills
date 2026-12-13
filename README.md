@@ -206,7 +206,11 @@ python3 link_skills.py
 
 #### 技术分享 Slide Deck 制作与协作工作流 / [tech-talk-slide-craft](skills/tech-talk-slide-craft)
 
-配合 [openslide](skills/openslide)、[guide](skills/guide) 与 [content-tone-adjuster](skills/content-tone-adjuster) 使用的个人技术分享幻灯片工作流，沉淀自多套 2026 真实分享项目的合作与纠偏轨迹。涵盖六阶段制作与批改节奏、浅色纸面极简视觉禁忌（去侧边圆角粗边装饰、去冗余顶栏与边框、合成微缩软件界面演示）、讲者高频文案纠偏语感库、封板后 PPTX / 单页矢量 PDF 导出、三段式串场手册与手机纯文本提词稿规范，并内置可跨项目复用的静态约束、文风脱敏与 1920×1080 无头 Chrome 渲染验证脚本。
+配合 [openslide](skills/openslide)、[guide](skills/guide) 与 [content-tone-adjuster](skills/content-tone-adjuster) 使用的个人技术分享幻灯片工作流，沉淀自多套 2026 真实分享项目的合作与纠偏轨迹。涵盖六阶段制作与批改节奏、浅色纸面极简视觉禁忌（去侧边圆角粗边装饰、去冗余顶栏与边框、合成微缩软件界面演示）、讲者高频文案纠偏语感库、封板后 PPTX / 单页矢量 PDF 导出、三段式串场手册与手机纯文本提词稿规范，内置可跨项目复用的静态约束、文风脱敏、1920×1080 无头 Chrome 渲染验证、规则反例自测与 `pngquant` 高保真压缩脚本，并提供 `verify-slides`（端到端验证与视觉/口播主观复核）和 `curate-style-reference`（归档外部 Web Slides、视频与自建 Style Guide 到 `style-reference/`）两个按需子技能。
+
+#### 依据乐理做曲子与 VFX / [strudel-songcraft](skills/strudel-songcraft)
+
+在 https://strudel.cc/ 依据乐理为任意风格构建完整小曲子，并让可视化与和声、调式、旋律、鼓点保持一致。流程是：把风格写成带依据的乐理参数表，按由细到粗的顺序（单首实谱、同一创作者、风格圈、通论、画面参考）查参考并核对，用数据加生成脚本写曲子并自查，让声音与画面共用同一份数据。附与风格无关的工具库 `songkit.py`、最小示例，以及一个具体风格（ころんば）的完整案例。
 
 ### 六、内容处理和转换
 
